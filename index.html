@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern QR Generator</title>
+    <!-- 폰트: Pretendard (Google Fonts 대용으로 널리 쓰이는 웹폰트 CDN 사용) -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- 아이콘: Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- 1. CSS Variables & Reset --- */
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            --text-white: #ffffff;
+            --text-placeholder: rgba(255, 255, 255, 0.6);
+            --input-bg: rgba(255, 255, 255, 0.2);
+            --btn-color: #ffffff;
+            --btn-text: #5b4fa8;
+            --error-color: #ff6b6b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: var(--primary-gradient);
+            overflow: hidden; /* 배경 원이 스크롤 만들지 않도록 */
+            position: relative;
+        }
+
+        /* --- 2. Background Animation (Floating Orbs) --- */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: 0;
+            opacity: 0.6;
+            animation: float 20s infinite alternate;
+        }
+
+        .orb-1 {
+            width: 300px;
+            height: 300px;
+            background: #4facfe;
+            top: -50px;
+            left: -50px;
+        }
+
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: #f093fb;
+            bottom: -100px;
+            right: -100px;
+            animation-duration: 25s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(50px, 50px) rotate(20deg); }
+        }
+
+        /* --- 3. Glassmorphism Card --- */
+        .card {
+            position: relative;
+            z-index: 10;
+            width: 90%;
+            max-width: 420px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px 30px;
+            box-shadow: var(--glass-shadow);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        header h1 {
+            color: var(--text-white);
+            font-size: 2rem;
+            margin-bottom: 8px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            color: var(--text-placeholder);
+            font-size: 0.95rem;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+
+        /* --- 4. Form Elements --- */
+        .input-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 16px 20px;
+            border-radius: 16px;
+            border: 2px solid transparent;
+            background: var(--input-bg);
+            color: var(--text-white);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]::placeholder {
+            color: var(--text-placeholder);
+        }
+
+        input[type="text"]:focus {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        /* 에러 발생 시 흔들림 애니메이션 클래스 */
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+            border-color: var(--error-color) !important;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        button.btn-generate {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 16px;
+            background: var(--btn-color);
+            color: var(--btn-text);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        button.btn-generate:hover {
+            transform: scale(1.02);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        button.btn-generate:active {
+            transform: scale(0.98);
+        }
+
+        /* --- 5. QR Display Area --- */
+        .qr-container {
+            margin-top: 0;
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .qr-container.active {
+            margin-top: 30px;
+            max-height: 400px;
+            opacity: 1;
+        }
+
+        .qr-frame {
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .qr-frame img {
+            display: block; /* 이미지 하단 공백 제거 */
+        }
+
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            text-decoration: none;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: background 0.3s;
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+
+        .btn-download:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        /* 모바일 대응 */
+        @media (max-width: 480px) {
+            .card {
+                padding: 30px 20px;
+            }
+            header h1 {
+                font-size: 1.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 배경 장식 -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <main class="card">
+        <header>
+            <h1>QR Creator</h1>
+            <p>링크나 텍스트를 입력하여 이미지를 만드세요.</p>
+        </header>
+
+        <section class="input-area">
+            <div class="input-wrapper">
+                <input type="text" id="qrInput" placeholder="https://example.com" autocomplete="off">
+            </div>
+            <button class="btn-generate" id="generateBtn">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>QR 코드 생성하기</span>
+            </button>
+        </section>
+
+        <!-- 결과 영역 -->
+        <div class="qr-container" id="resultArea">
+            <div class="qr-frame" id="qrCode"></div>
+            <a href="#" id="downloadLink" class="btn-download" download="my-qrcode.png">
+                <i class="fa-solid fa-download"></i> 이미지 저장
+            </a>
+        </div>
+    </main>
+
+    <!-- QR Code JS Library (CDN) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        const qrInput = document.getElementById('qrInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const resultArea = document.getElementById('resultArea');
+        const qrCodeDiv = document.getElementById('qrCode');
+        const downloadLink = document.getElementById('downloadLink');
+
+        // QR 생성 함수
+        function generateQR() {
+            const inputValue = qrInput.value.trim();
+
+            // 1. 입력값 검증 (빈 값 체크)
+            if (!inputValue) {
+                qrInput.classList.add('shake');
+                qrInput.focus();
+                
+                // 애니메이션 끝나면 클래스 제거
+                setTimeout(() => {
+                    qrInput.classList.remove('shake');
+                }, 500);
+                return;
+            }
+
+            // 2. UI 초기화 (기존 QR 제거 및 로딩 표시)
+            qrCodeDiv.innerHTML = ""; // 이전 QR 제거
+            resultArea.classList.remove('active');
+            
+            const originalBtnContent = generateBtn.innerHTML;
+            generateBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>생성 중...</span>';
+            generateBtn.disabled = true;
+
+            // 3. 약간의 지연 후 생성 (사용자에게 처리 중임을 인지시킴)
+            setTimeout(() => {
+                // QR 코드 생성 인스턴스
+                new QRCode(qrCodeDiv, {
+                    text: inputValue,
+                    width: 180,
+                    height: 180,
+                    colorDark : "#000000",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.H
+                });
+
+                // 4. 다운로드 링크 설정
+                // qrcode.js는 canvas나 img 태그를 생성함. 이를 찾아 데이터 URL로 변환
+                setTimeout(() => {
+                    const qrImage = qrCodeDiv.querySelector('img');
+                    if (qrImage) {
+                        downloadLink.href = qrImage.src;
+                    } else {
+                        // Canvas fallback (브라우저 호환성)
+                        const canvas = qrCodeDiv.querySelector('canvas');
+                        if (canvas) {
+                            downloadLink.href = canvas.toDataURL("image/png");
+                        }
+                    }
+                    
+                    // UI 표시
+                    resultArea.classList.add('active');
+                    generateBtn.innerHTML = originalBtnContent;
+                    generateBtn.disabled = false;
+                }, 50); // DOM 렌더링 확보용 딜레이
+
+            }, 600);
+        }
+
+        // 이벤트 리스너
+        generateBtn.addEventListener('click', generateQR);
+
+        qrInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                generateQR();
+            }
+        });
+    </script>
+</body>
+</html>
